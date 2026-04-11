@@ -1,7 +1,11 @@
-bin/
+
 obj/
 dll/
+
+
+bin/*
+!bin/data/
+
 *.user
 *.suo
 *.pdb
-*.layout
