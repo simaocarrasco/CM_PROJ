@@ -1,0 +1,204 @@
+#include "ofApp.h"
+
+//--------------------------------------------------------------
+void ofApp::setup() {
+	
+	ofDisableArbTex(); 
+	wallTexture.load("wall_texture.jpg");
+	wallTexture.getTexture().setTextureWrap(GL_REPEAT, GL_REPEAT);
+	//
+	ofSetVerticalSync(true);
+	ofEnableDepthTest();
+
+	playerHeight = 0; 
+	moveSpeed = 10.0f;
+	heading = 0;
+	pitch = 0;
+
+	bLeft = bRight = bForward = bBackward = false;
+
+	cam.setPosition(0, playerHeight, 500);
+
+	dir.listDir("paintings/"); 
+	dir.allowExt("jpg");
+	dir.allowExt("png");
+	dir.sort();
+
+	if (dir.size() > 0) {
+		images.assign(dir.size(), ofImage());
+		for (int i = 0; i < (int)dir.size(); i++) {
+			images[i].load(dir.getPath(i));
+		}
+	}
+}
+
+//--------------------------------------------------------------
+void ofApp::update() {
+	
+	ofVec3f lookDir;
+	lookDir.x = sin(ofDegToRad(heading)) * cos(ofDegToRad(pitch));
+	lookDir.y = sin(ofDegToRad(pitch));
+	lookDir.z = -cos(ofDegToRad(heading)) * cos(ofDegToRad(pitch));
+	cam.lookAt(cam.getPosition() + lookDir);
+
+	
+	ofVec3f walkDir;
+	walkDir.x = sin(ofDegToRad(heading));
+	walkDir.z = -cos(ofDegToRad(heading));
+	walkDir.y = 0; // Strictly horizontal movement
+
+	ofVec3f sideDir = walkDir.getCrossed(ofVec3f(0, 1, 0)); 
+
+	ofVec3f pos = cam.getPosition();
+
+	if (bForward) pos += walkDir * moveSpeed;
+	if (bBackward) pos -= walkDir * moveSpeed;
+	if (bLeft) pos -= sideDir * moveSpeed;
+	if (bRight) pos += sideDir * moveSpeed;
+
+	
+	pos.y = playerHeight;
+
+	cam.setPosition(pos);
+}
+
+//--------------------------------------------------------------
+void ofApp::draw() {
+	ofBackground(20);
+	cam.begin();
+
+	
+	float w = 1500.0f;
+	float h = 500.0f;
+	float d = 2000.0f;
+
+	float hw = w / 2.0f;
+	float hh = h / 2.0f;
+	float hd = d / 2.0f;
+
+
+	// --- 1. FLOOR (Solid) ---
+	ofSetColor(50, 50, 50);
+	ofPushMatrix();
+	ofTranslate(0, -hh, 0);
+	ofRotateDeg(-90, 1, 0, 0);
+	ofDrawRectangle(-hw, -hd, w, d);
+	ofPopMatrix();
+
+	// --- 2. CEILING (Solid) ---
+	ofSetColor(180, 180, 180);
+	ofPushMatrix();
+	ofTranslate(0, hh, 0);
+	ofRotateDeg(90, 1, 0, 0);
+	ofDrawRectangle(-hw, -hd, w, d);
+	ofPopMatrix();
+
+	// --- WALL RENDERING START ---
+	ofSetColor(255); 
+	wallTexture.getTexture().bind();
+
+	// --- 3. BACK WALL ---
+	ofPushMatrix();
+	ofTranslate(0, 0, -hd);
+	ofDrawPlane(0, 0, w, h); 
+	ofPopMatrix();
+
+	// --- 4. FRONT WALL ---
+	ofPushMatrix();
+	ofTranslate(0, 0, hd);
+	ofRotateDeg(180, 0, 1, 0);
+	ofDrawPlane(0, 0, w, h);
+	ofPopMatrix();
+
+	// --- 5. LEFT WALL ---
+	ofPushMatrix();
+	ofTranslate(-hw, 0, 0);
+	ofRotateDeg(90, 0, 1, 0);
+	ofDrawPlane(0, 0, d, h); 
+	ofPopMatrix();
+
+	// --- 6. RIGHT WALL ---
+	ofPushMatrix();
+	ofTranslate(hw, 0, 0);
+	ofRotateDeg(-90, 0, 1, 0);
+	ofDrawPlane(0, 0, d, h);
+	ofPopMatrix();
+
+	wallTexture.getTexture().unbind();
+	// --- WALL RENDERING END ---
+
+	// --- DRAW PAINTINGS ---
+	ofSetColor(255); 
+	float offset = 2.0f; // Shift painting slightly away from wall to avoid flickering
+
+	if (images.size() >= 1) {
+		// Painting 1: Back Wall
+		ofPushMatrix();
+		ofTranslate(0, 0, -hd + offset);
+		images[0].draw(-150, -150, 300, 300); // Draw at 300x300px
+		ofPopMatrix();
+	}
+
+	if (images.size() >= 2) {
+		// Painting 2: Front Wall
+		ofPushMatrix();
+		ofTranslate(0, 0, hd - offset);
+		ofRotateDeg(180, 0, 1, 0);
+		images[1].draw(-150, -150, 300, 300);
+		ofPopMatrix();
+	}
+
+	if (images.size() >= 3) {
+		// Painting 3: Left Wall
+		ofPushMatrix();
+		ofTranslate(-hw + offset, 0, 0);
+		ofRotateDeg(90, 0, 1, 0);
+		images[2].draw(-150, -150, 300, 300);
+		ofPopMatrix();
+	}
+
+	if (images.size() >= 4) {
+		// Painting 4: Right Wall
+		ofPushMatrix();
+		ofTranslate(hw - offset, 0, 0);
+		ofRotateDeg(-90, 0, 1, 0);
+		images[3].draw(-150, -150, 300, 300);
+		ofPopMatrix();
+	}
+
+	cam.end();
+}
+
+
+// --- Input Handling ---
+
+void ofApp::keyPressed(int key) {
+	if (key == 'w' || key == 'W') bForward = true;
+	if (key == 's' || key == 'S') bBackward = true;
+	if (key == 'a' || key == 'A') bLeft = true;
+	if (key == 'd' || key == 'D') bRight = true;
+}
+
+void ofApp::keyReleased(int key) {
+	if (key == 'w' || key == 'W') bForward = false;
+	if (key == 's' || key == 'S') bBackward = false;
+	if (key == 'a' || key == 'A') bLeft = false;
+	if (key == 'd' || key == 'D') bRight = false;
+}
+
+void ofApp::mousePressed(int x, int y, int button) {
+	if (button == OF_MOUSE_BUTTON_LEFT) {
+		lastMouse.set(x, y);
+	}
+}
+
+void ofApp::mouseDragged(int x, int y, int button) {
+	if (button == OF_MOUSE_BUTTON_LEFT) {
+		ofVec2f mouseDiff = ofVec2f(x, y) - lastMouse;
+		float sensitivity = 0.2f;
+		heading += mouseDiff.x * sensitivity;
+		pitch -= mouseDiff.y * sensitivity;
+		pitch = ofClamp(pitch, -89.0f, 89.0f);
+		lastMouse.set(x, y);
+	}
+}
