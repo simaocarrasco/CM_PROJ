@@ -1,11 +1,6 @@
-
+.vs/
 obj/
-dll/
-
-
-bin/*
-!bin/data/
-
+bin/
 *.user
-*.suo
-*.pdb
+*.filters
+*.sln.docstates

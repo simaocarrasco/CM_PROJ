@@ -1,4 +1,5 @@
 #include "ofApp.h"
+#include "ofxOpenCv.h"
 
 //--------------------------------------------------------------
 void ofApp::setup() {
@@ -30,6 +31,13 @@ void ofApp::setup() {
 			images[i].load(dir.getPath(i));
 		}
 	}
+
+	vidGrabber.setup(320, 240);//This tells the cam to record a 320x240 video
+	//these are allocations on the screen for the debug cam
+    colorImg.allocate(320, 240);
+    grayImage.allocate(320, 240);
+    grayBg.allocate(320, 240);
+    grayDiff.allocate(320, 240);
 }
 
 //--------------------------------------------------------------
@@ -60,6 +68,53 @@ void ofApp::update() {
 	pos.y = playerHeight;
 
 	cam.setPosition(pos);
+
+	//Captures the image
+	vidGrabber.update();
+	//only if it is a frame we start calculations
+	if (vidGrabber.isFrameNew()) {
+
+		//Frame capture and translation to grayscale
+		colorImg.setFromPixels(vidGrabber.getPixels());
+		grayImage = colorImg;
+
+
+		if (bLearnBackground) {
+			grayBg = grayImage;
+			bLearnBackground = false;
+		}
+
+		//Make the difference image
+		grayDiff.absDiff(grayBg, grayImage);
+
+
+		//Make the graydiff more clena by making it binary, either black or white
+		grayDiff.threshold(threshold);
+		grayDiff.erode();
+		grayDiff.dilate();
+
+		//Just clean irregularities in the image
+		contourFinder.findContours(grayDiff, 20, (320 * 240) / 3, 1, false);
+
+		if (contourFinder.nBlobs > 0) {
+			float userX = contourFinder.blobs[0].centroid.x;
+			float userArea = contourFinder.blobs[0].area;
+
+			camTargetPos.x = ofMap(userX, 0, 320, 600, -600, true);
+
+			camTargetPos.z = ofMap(userArea, 2000, 25000, 900, 150, true);
+		}
+	}
+
+	ofVec3f currentPos = cam.getPosition();
+	float smoothing = 0.08f;
+
+	//make the position updates
+	currentPos.x += (camTargetPos.x - currentPos.x) * smoothing;
+	currentPos.z += (camTargetPos.z - currentPos.z) * smoothing;
+	currentPos.y = 0;
+
+	cam.setPosition(currentPos);
 }
 
 //--------------------------------------------------------------
@@ -167,6 +222,11 @@ void ofApp::draw() {
 	}
 
 	cam.end();
+
+	// Desenha o OpenCV num canto para debug
+	ofSetColor(255);
+	grayDiff.draw(20, 20, 160, 120);
+	contourFinder.draw(20, 20, 160, 120);
 }
 
 
@@ -177,6 +237,12 @@ void ofApp::keyPressed(int key) {
 	if (key == 's' || key == 'S') bBackward = true;
 	if (key == 'a' || key == 'A') bLeft = true;
 	if (key == 'd' || key == 'D') bRight = true;
+
+
+	//This is to reset the reference of OpenCV
+	if (key == ' ') { 
+		bLearnBackground = true; 
+	}
 }
 
 void ofApp::keyReleased(int key) {
