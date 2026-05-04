@@ -1,19 +1,20 @@
 #pragma once
 #include "ofMain.h"
-#include "ofxOpenCv.h"
+#include "ofxCv.h"
 
 class ofApp : public ofBaseApp {
 public:
 
 	ofVideoGrabber vidGrabber;
-	ofxCvColorImage colorImg;//The RGB colors of cam recording
-	ofxCvGrayscaleImage grayImage;//The grayscale translation of colorImg
-	ofxCvGrayscaleImage grayBg;//Reference for Opencv calculations
-	ofxCvGrayscaleImage grayDiff;//The difference between frames
-	ofxCvContourFinder contourFinder;
+	ofxCv::ContourFinder contourFinder;
+	cv::Mat grayDiff;
+	cv::Mat grayBg;
 
-	bool bLearnBackground = true; // Para "limpar" o fundo
-	int threshold = 30; // Sensibilidade ao movimento
+	bool bLearnBackground = true;
+	int threshold = 15;
+
+	//This is for later, this will help if the expo is in a room and multiple people can access it.
+	bool showLabels;
 
 	ofVec3f camTargetPos;
 

@@ -1,5 +1,8 @@
 #include "ofApp.h"
-#include "ofxOpenCv.h"
+#include "ofxCv.h"
+
+using namespace ofxCv;
+using namespace cv;
 
 //--------------------------------------------------------------
 void ofApp::setup() {
@@ -7,7 +10,7 @@ void ofApp::setup() {
 	ofDisableArbTex(); 
 	wallTexture.load("wall_texture.jpg");
 	wallTexture.getTexture().setTextureWrap(GL_REPEAT, GL_REPEAT);
-	//
+
 	ofSetVerticalSync(true);
 	ofEnableDepthTest();
 
@@ -19,6 +22,7 @@ void ofApp::setup() {
 	bLeft = bRight = bForward = bBackward = false;
 
 	cam.setPosition(0, playerHeight, 500);
+	camTargetPos.set(0, 0, 500);
 
 	dir.listDir("paintings/"); 
 	dir.allowExt("jpg");
@@ -32,17 +36,24 @@ void ofApp::setup() {
 		}
 	}
 
-	vidGrabber.setup(320, 240);//This tells the cam to record a 320x240 video
-	//these are allocations on the screen for the debug cam
-    colorImg.allocate(320, 240);
-    grayImage.allocate(320, 240);
-    grayBg.allocate(320, 240);
-    grayDiff.allocate(320, 240);
+	//Gets a video of 320x240 p
+	vidGrabber.setup(320, 240);
+
+	//This is for noise reduction and colour sensitivity
+    contourFinder.setMinAreaRadius(1);
+    contourFinder.setMaxAreaRadius(200);
+    contourFinder.setThreshold(15);
+
+	//This just stors the trace of the obj for 15 frames, and defines that quick movements are not recorded
+    contourFinder.getTracker().setPersistence(15);
+    contourFinder.getTracker().setMaximumDistance(32);
+
+    showLabels = true;
 }
 
 //--------------------------------------------------------------
 void ofApp::update() {
-	
+	/**
 	ofVec3f lookDir;
 	lookDir.x = sin(ofDegToRad(heading)) * cos(ofDegToRad(pitch));
 	lookDir.y = sin(ofDegToRad(pitch));
@@ -67,42 +78,42 @@ void ofApp::update() {
 	
 	pos.y = playerHeight;
 
-	cam.setPosition(pos);
+	cam.setPosition(pos);*/
 
 	//Captures the image
 	vidGrabber.update();
 	//only if it is a frame we start calculations
 	if (vidGrabber.isFrameNew()) {
 
-		//Frame capture and translation to grayscale
-		colorImg.setFromPixels(vidGrabber.getPixels());
-		grayImage = colorImg;
+		//Converts the video into a cv type and translates it to grayscale
+		Mat currentFrame = toCv(vidGrabber.getPixels());
+		Mat gray;
+		cvtColor(currentFrame, gray, COLOR_RGB2GRAY);
+
 
 
 		if (bLearnBackground) {
-			grayBg = grayImage;
+			gray.copyTo(grayBg);
 			bLearnBackground = false;
 		}
 
-		//Make the difference image
-		grayDiff.absDiff(grayBg, grayImage);
+		absdiff(grayBg, gray, grayDiff);
 
+		//Just clean the grayscale image
+		ofxCv::threshold(grayDiff, threshold);
+		erode(grayDiff, grayDiff, Mat());
+		dilate(grayDiff, grayDiff, Mat());
+		ofxCv::blur(grayDiff, 10);
 
-		//Make the graydiff more clena by making it binary, either black or white
-		grayDiff.threshold(threshold);
-		grayDiff.erode();
-		grayDiff.dilate();
+		contourFinder.findContours(grayDiff);
 
-		//Just clean irregularities in the image
-		contourFinder.findContours(grayDiff, 20, (320 * 240) / 3, 1, false);
+		//If there is an object on screen it will map it into the world
+		if (contourFinder.size() > 0) {
+			ofVec2f center = toOf(contourFinder.getCenter(0));
+			float area = contourFinder.getContourArea(0);
 
-		if (contourFinder.nBlobs > 0) {
-			float userX = contourFinder.blobs[0].centroid.x;
-			float userArea = contourFinder.blobs[0].area;
-
-			camTargetPos.x = ofMap(userX, 0, 320, 600, -600, true);
-
-			camTargetPos.z = ofMap(userArea, 2000, 25000, 900, 150, true);
+			camTargetPos.x = ofMap(center.x, 0, vidGrabber.getWidth(), 1000, -1000, true);
+			camTargetPos.z = ofMap(area, 2000, 25000, 900, 150, true);
 		}
 	}
 
@@ -123,8 +134,8 @@ void ofApp::draw() {
 	cam.begin();
 
 	
-	float w = 1500.0f;
-	float h = 500.0f;
+	float w = 2500.0f;
+	float h = 800.0f;
 	float d = 2000.0f;
 
 	float hw = w / 2.0f;
@@ -223,10 +234,11 @@ void ofApp::draw() {
 
 	cam.end();
 
-	// Desenha o OpenCV num canto para debug
 	ofSetColor(255);
-	grayDiff.draw(20, 20, 160, 120);
-	contourFinder.draw(20, 20, 160, 120);
+	if (!grayDiff.empty()) {
+		ofxCv::drawMat(grayDiff, 20, 20);
+	}
+	contourFinder.draw();
 }
 
 
