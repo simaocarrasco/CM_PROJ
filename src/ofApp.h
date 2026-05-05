@@ -24,6 +24,9 @@ public:
 
 	ofDirectory dir;
 	vector<ofImage> images;
+	vector<float> luminances;
+	vector<float> edgeDensities;
+	vector<int> keypoints;
 
 	void mouseDragged(int x, int y, int button);
 	void mousePressed(int x, int y, int button);

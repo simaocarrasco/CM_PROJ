@@ -9,7 +9,7 @@ void ofApp::setup() {
 	
 	ofDisableArbTex(); 
 	wallTexture.load("wall_texture.jpg");
-	wallTexture.getTexture().setTextureWrap(GL_REPEAT, GL_REPEAT);
+	wallTexture.getTexture().setTextureWrap(GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
 
 	ofSetVerticalSync(true);
 	ofEnableDepthTest();
@@ -31,8 +31,40 @@ void ofApp::setup() {
 
 	if (dir.size() > 0) {
 		images.assign(dir.size(), ofImage());
+		luminances.assign(dir.size(), 0.0f);
+		edgeDensities.assign(dir.size(), 0.0f);
+		keypoints.assign(dir.size(), 0);
+
+		//Para cada imagem soma a luminancia dos seus pixeis e faz a média
 		for (int i = 0; i < (int)dir.size(); i++) {
 			images[i].load(dir.getPath(i));
+			ofPixels pixels = images[i].getPixels();
+			float total = 0;
+			for (size_t p = 0; p < pixels.size(); p++) {
+				total += pixels.getColor(p).getBrightness();
+			}
+			luminances[i] = total / pixels.size();
+
+			// Preparação de imagem para processamento moderno
+			ofPixels rgbPixels = pixels;
+			if (rgbPixels.getNumChannels() != 3) {
+				rgbPixels.setImageType(OF_IMAGE_COLOR);
+			}
+
+			Mat mat = toCv(rgbPixels);
+			Mat gray;
+			cvtColor(mat, gray, COLOR_RGB2GRAY);
+
+			// 2. Densidade de Arestas (Edge Density)
+			Mat edges;
+			Canny(gray, edges, 50, 150);
+			float edgeCount = countNonZero(edges);
+			edgeDensities[i] = edgeCount / (rgbPixels.getWidth() * rgbPixels.getHeight());
+
+			// 3. Keypoints (Cantos Detetados)
+			vector<Point2f> corners;
+			goodFeaturesToTrack(gray, corners, 100, 0.01, 10);
+			keypoints[i] = corners.size();
 		}
 	}
 
@@ -40,7 +72,7 @@ void ofApp::setup() {
 	vidGrabber.setup(320, 240);
 
 	//This is for noise reduction and colour sensitivity
-    contourFinder.setMinAreaRadius(1);
+    contourFinder.setMinAreaRadius(20);
     contourFinder.setMaxAreaRadius(200);
     contourFinder.setThreshold(15);
 
@@ -53,7 +85,6 @@ void ofApp::setup() {
 
 //--------------------------------------------------------------
 void ofApp::update() {
-	/**
 	ofVec3f lookDir;
 	lookDir.x = sin(ofDegToRad(heading)) * cos(ofDegToRad(pitch));
 	lookDir.y = sin(ofDegToRad(pitch));
@@ -78,8 +109,8 @@ void ofApp::update() {
 	
 	pos.y = playerHeight;
 
-	cam.setPosition(pos);*/
-
+	cam.setPosition(pos);
+	/**
 	//Captures the image
 	vidGrabber.update();
 	//only if it is a frame we start calculations
@@ -115,7 +146,7 @@ void ofApp::update() {
 			camTargetPos.x = ofMap(center.x, 0, vidGrabber.getWidth(), 1000, -1000, true);
 			camTargetPos.z = ofMap(area, 2000, 25000, 900, 150, true);
 		}
-	}
+	}**/
 
 	ofVec3f currentPos = cam.getPosition();
 	float smoothing = 0.08f;
@@ -160,14 +191,16 @@ void ofApp::draw() {
 	ofPopMatrix();
 
 	// --- WALL RENDERING START ---
-	ofSetColor(255); 
-	wallTexture.getTexture().bind();
+	ofSetColor(0,0,0); 
 
 	// --- 3. BACK WALL ---
 	ofPushMatrix();
 	ofTranslate(0, 0, -hd);
 	ofDrawPlane(0, 0, w, h); 
 	ofPopMatrix();
+
+	ofSetColor(255);
+	wallTexture.getTexture().bind();
 
 	// --- 4. FRONT WALL ---
 	ofPushMatrix();
@@ -194,24 +227,43 @@ void ofApp::draw() {
 	// --- WALL RENDERING END ---
 
 	// --- DRAW PAINTINGS ---
-	ofSetColor(255); 
-	float offset = 2.0f; // Shift painting slightly away from wall to avoid flickering
+	ofSetColor(255);
+	float offset = 4.0f; // Shift painting slightly away from wall to avoid flickering
+
+	// Novas dimensões para o ecrã e imagem
+	float frameWidth = 2200.0f; // Quase a largura da parede
+	float frameHeight = 600.0f; // Altura do ecrã
+	float imgHeight = 450.0f; // Altura da imagem
 
 	if (images.size() >= 1) {
 		// Painting 1: Back Wall
 		ofPushMatrix();
 		ofTranslate(0, 0, -hd + offset);
-		images[0].draw(-150, -150, 300, 300); // Draw at 300x300px
+		ofSetColor(255);
+		images[1].draw(-150, -150, 300, 300);
+		string metricText = "Luminancia: " + ofToString(luminances[0], 1) + " | Edges: " + ofToString(edgeDensities[0], 3) +
+			" | Keypoints: " + ofToString(keypoints[0]);
+		float textWidth = metricText.length() * 8;
+		ofDrawBitmapString(metricText, 0, frameHeight / 2 -20);
 		ofPopMatrix();
 	}
 
 	if (images.size() >= 2) {
 		// Painting 2: Front Wall
 		ofPushMatrix();
-		ofTranslate(0, 0, hd - offset);
-		ofRotateDeg(180, 0, 1, 0);
-		images[1].draw(-150, -150, 300, 300);
-		ofPopMatrix();
+        ofTranslate(0, 0, hd - offset);
+        ofRotateDeg(180, 0, 1, 0);
+        
+        ofSetColor(40, 40, 40);
+        ofDrawRectangle(-160, -160, 320, 350);
+        
+        ofSetColor(255);
+        images[1].draw(-150, -150, 300, 300);
+
+        string metricText = "Luminancia: " + ofToString(luminances[1], 1);
+        ofDrawBitmapString(metricText, -140, 165);
+
+        ofPopMatrix();
 	}
 
 	if (images.size() >= 3) {
@@ -238,7 +290,7 @@ void ofApp::draw() {
 	if (!grayDiff.empty()) {
 		ofxCv::drawMat(grayDiff, 20, 20);
 	}
-	contourFinder.draw();
+	//contourFinder.draw();
 }
 
 
