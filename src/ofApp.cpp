@@ -420,6 +420,38 @@ void ofApp::updatePhysics(float dt) {
         if (b->y + b->r > H)   { b->y = H - b->r; b->vy = -std::abs(b->vy); }
     }
 
+	if (selectedIndex >= 0 && selectedIndex < (int)bubbles.size() && !shuffleActive) {
+
+		Bubble & magnetBubble = *bubbles[selectedIndex]; // O nosso "Íman" central
+
+		float similarityThreshold = 0.35f; // Quão rigoroso é o agrupamento (0.35 = 35% de tolerância)
+		float pullForce = 80.0f; // Força magnética mais forte porque é só uma a puxar
+
+		for (int i = 0; i < (int)bubbles.size(); i++) {
+			if (i == selectedIndex) continue; // A imagem não se atrai a si própria
+
+			Bubble & other = *bubbles[i];
+			float simDist = getSimilarityDistance(magnetBubble, other);
+
+			// Se a "outra" bolha for parecida com o nosso Íman...
+			if (simDist < similarityThreshold) {
+				float dx = magnetBubble.x - other.x;
+				float dy = magnetBubble.y - other.y;
+				float spatialDist = std::sqrt(dx * dx + dy * dy);
+
+				// Puxa a "outra" bolha na direção do Íman (respeitando as colisões)
+				if (spatialDist > (magnetBubble.r + other.r) && spatialDist < 2000.0f) {
+					float nx = dx / spatialDist;
+					float ny = dy / spatialDist;
+
+					// Apenas a "other" se move, a "magnetBubble" serve de âncora visual
+					other.vx += nx * pullForce * dt;
+					other.vy += ny * pullForce * dt;
+				}
+			}
+		}
+	}
+
     // Circle-circle elastic collision (equal mass)
     int n = (int)bubbles.size();
     for (int i = 0; i < n; i++) {
@@ -670,6 +702,29 @@ void ofApp::drawWebcam() {
 void ofApp::keyPressed(int key) {
     if (key == 'r' || key == 'R') loadMedia();
     if (key == OF_KEY_F11 || key == 'f') ofToggleFullscreen();
+}
+
+float ofApp::getSimilarityDistance(Bubble & a, Bubble & b) {
+	// Se estivermos a comparar um vídeo com uma imagem,
+	// podemos dar uma distância base alta, ou focar só no que têm em comum.
+	// Aqui vamos focar nas métricas das imagens.
+
+	// 1. Normalizar as diferenças (transformar tudo numa escala de 0.0 a 1.0)
+	float diffLum = (a.meanLuminance - b.meanLuminance) / 255.0f;
+	float diffWarm = (a.warmness - b.warmness) / 255.0f; // Warmness varia aprox -128 a 128
+	float diffEdge = (a.edgeDensity - b.edgeDensity); // Já está entre 0 e 1 (percentagem)
+	float diffTex = (a.texture - b.texture) / 100.0f; // Texture costuma ir de 0 a 100
+
+	// 2. Pesos (Podes afinar isto: queres que a cor importe mais que as arestas?)
+	float wLum = 1.0f;
+	float wWarm = 1.5f; // Vamos dar mais peso à temperatura da cor (Grouping visual mais óbvio)
+	float wEdge = 1.0f;
+	float wTex = 0.5f;
+
+	// 3. Distância Euclidiana (Teorema de Pitágoras em 4 Dimensões)
+	float distSq = wLum * (diffLum * diffLum) + wWarm * (diffWarm * diffWarm) + wEdge * (diffEdge * diffEdge) + wTex * (diffTex * diffTex);
+
+	return std::sqrt(distSq);
 }
 
 void ofApp::mousePressed(int x, int y, int button) {

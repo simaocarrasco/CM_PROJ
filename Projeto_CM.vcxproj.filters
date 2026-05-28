@@ -1,24 +1,50 @@
-<?xml version="1.0"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-	<ItemGroup>
-		<ClCompile Include="src\ofApp.cpp">
-			<Filter>src</Filter>
-		</ClCompile>
-		<ClCompile Include="src\main.cpp">
-			<Filter>src</Filter>
-		</ClCompile>
-	</ItemGroup>
-	<ItemGroup>
-		<Filter Include="src">
-			<UniqueIdentifier>{c4a1f2b3-8d9e-4f3a-b2c1-a9876543210f}</UniqueIdentifier>
-		</Filter>
-	</ItemGroup>
-	<ItemGroup>
-		<ClInclude Include="src\ofApp.h">
-			<Filter>src</Filter>
-		</ClInclude>
-	</ItemGroup>
-	<ItemGroup>
-		<ResourceCompile Include="icon.rc" />
-	</ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\ofApp.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\main.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvColorImage.cpp" />
+    <ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvContourFinder.cpp" />
+    <ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvFloatImage.cpp" />
+    <ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvGrayscaleImage.cpp" />
+    <ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvHaarFinder.cpp" />
+    <ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvImage.cpp" />
+    <ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvShortImage.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Calibration.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/ContourFinder.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Distance.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Flow.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Helpers.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Kalman.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/ObjectFinder.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/RunningBackground.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Tracker.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Utilities.cpp" />
+    <ClCompile Include="../../../addons/ofxCv/libs/ofxCv/src/Wrappers.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{c4a1f2b3-8d9e-4f3a-b2c1-a9876543210f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\ofApp.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="../../../addons/ofxOpenCv/src/ofxOpenCv.h" />
+    <ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvHaarFinder.h" />
+    <ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvColorImage.h" />
+    <ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvGrayscaleImage.h" />
+    <ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvImage.h" />
+    <ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvContourFinder.h" />
+    <ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvBlob.h" />
+    <ClInclude Include="../../../addons/ofxCv/src/ofxCv.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="icon.rc" />
+  </ItemGroup>
 </Project>
