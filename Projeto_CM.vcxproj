@@ -228,6 +228,10 @@
 	<ItemGroup>
 		<ClCompile Include="src\main.cpp" />
 		<ClCompile Include="src\ofApp.cpp" />
+		<ClCompile Include="src\FeatureExtractor.cpp" />
+		<ClCompile Include="src\WebcamController.cpp" />
+		<ClCompile Include="src\GalleryPhysics.cpp" />
+		<ClCompile Include="src\GalleryRenderer.cpp" />
 		<ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvColorImage.cpp" />
 		<ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvContourFinder.cpp" />
 		<ClCompile Include="../../../addons/ofxOpenCv/src/ofxCvFloatImage.cpp" />
@@ -249,6 +253,11 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ClInclude Include="src\ofApp.h" />
+		<ClInclude Include="src\Bubble.h" />
+		<ClInclude Include="src\FeatureExtractor.h" />
+		<ClInclude Include="src\WebcamController.h" />
+		<ClInclude Include="src\GalleryPhysics.h" />
+		<ClInclude Include="src\GalleryRenderer.h" />
 		<ClInclude Include="../../../addons/ofxOpenCv/src/ofxOpenCv.h" />
 		<ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvHaarFinder.h" />
 		<ClInclude Include="../../../addons/ofxOpenCv/src/ofxCvColorImage.h" />
