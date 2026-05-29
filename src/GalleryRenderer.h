@@ -1,41 +1,33 @@
 #pragma once
 #include "Bubble.h"
-#include <vector>
 #include <memory>
+#include <vector>
 
 class GalleryPhysics;
 class WebcamController;
 
-// Handles all OpenGL/OF rendering: bubble FBO, focused media view,
-// webcam overlay, reorganize HUD, and transient feedback overlays.
 class GalleryRenderer {
 public:
-    void setup();
+	void setup();
 
-    // Gallery view: bubbles on the virtual canvas with camera offset applied
-    void drawGallery(const std::vector<std::unique_ptr<Bubble>>& bubbles,
-                     int selectedIdx, float camX, float camY,
-                     const GalleryPhysics& physics);
+	void drawGallery(const std::vector<std::unique_ptr<Bubble>> & bubbles,
+		int selectedIdx, const GalleryPhysics & physics,
+		float canvasW, float canvasH, float canvasD);
 
-    // Focused view: selected media fullscreen with metadata card on the right
-    void drawFocusedMode(Bubble& selected);
+	// --- ALTERADO: Agora é um painel 3D projetado na parede ---
+	void drawFocusedMode3D(Bubble & selected, float canvasW, float canvasH);
 
-    // Webcam overlay with face detection rectangles
-    void drawWebcam(WebcamController& input);
-
-    // Reorganize button + parameter HUD; returns the button rect for click testing
-    ofRectangle drawHUD(const GalleryPhysics& physics);
-
-    // Transient overlays (drawn over everything regardless of mode)
-    void drawSwipeLabel(const string& label, float timer);
-    void drawHotColdPopup(const string& text, float timer);
+	void drawWebcam(WebcamController & input);
+	ofRectangle drawHUD(const GalleryPhysics & physics);
+	void drawSwipeLabel(const string & label, float timer);
+	void drawHotColdPopup(const string & text, float timer);
 
 private:
-    void drawBubble(Bubble& b, bool selected);
-    void drawReorganizePoles(const GalleryPhysics& physics);
+	void drawBubble(Bubble & b, bool selected);
+	void drawReorganizePoles(const GalleryPhysics & physics);
 
-    ofFbo bubbleFbo;
+	ofFbo bubbleFbo;
 
-    static constexpr float SWIPE_DISPLAY_DURATION = 1.5f;
-    static constexpr float HOTCOLD_POPUP_DURATION = 2.5f;
+	static constexpr float SWIPE_DISPLAY_DURATION = 1.5f;
+	static constexpr float HOTCOLD_POPUP_DURATION = 2.5f;
 };
